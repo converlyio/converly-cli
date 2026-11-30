@@ -36,7 +36,7 @@ function runLogin(tokenOk, { blockSave = false, preconnect = false } = {}) {
         const cb = new URL(a.searchParams.get("redirect_uri"));
         cb.searchParams.set("code", "c1"); cb.searchParams.set("state", a.searchParams.get("state"));
         // A browser often opens a spare connection ahead of time and sends nothing on it.
-        if (${preconnect}) (await import("node:net")).connect(Number(cb.port), "127.0.0.1").on("error", () => {});
+        if (${preconnect}) { const net = await import("node:net"); await new Promise((ok) => net.connect(Number(cb.port), "127.0.0.1", ok).on("error", ok)); }
         // savedBeforeReply: were the credentials on disk when the browser got its answer?
         browser = fetch(cb, { redirect: "manual" }).then(async (r) => ({ status: r.status, location: r.headers.get("location"),
           savedBeforeReply: (await import("node:fs")).existsSync(${JSON.stringify("__CONFIG__")}), body: await r.text() }));

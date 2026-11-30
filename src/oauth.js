@@ -403,6 +403,13 @@ export async function loginFlow({
   // browser's spare connection keeps the server, and so `converly login`
   // itself, running for minutes after "You're logged in".
   const unanswered = new Set();
+  // Tracked by hand rather than server.closeAllConnections(), which Node
+  // 18.0 and 18.1 (inside our engines range) don't have.
+  const sockets = new Set();
+  server.on("connection", (socket) => {
+    sockets.add(socket);
+    socket.on("close", () => sockets.delete(socket));
+  });
   server.on("request", (req, res) => {
     res.setHeader("Connection", "close");
     unanswered.add(res);
@@ -484,17 +491,17 @@ export async function loginFlow({
     // it gets the plain error page (a no-op once it has been answered).
     if (reply) reply.page("Login didn't complete", "Something went wrong. Run converly login again.");
     server.close();
-    await closeConnections(server, unanswered);
+    await closeConnections(unanswered, sockets);
   }
 }
 
 /** Let the last answers reach the browser (up to a second), then cut every connection. */
-async function closeConnections(server, unanswered) {
+async function closeConnections(unanswered, sockets) {
   const deadline = Date.now() + 1000;
   while (unanswered.size > 0 && Date.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
-  if (typeof server.closeAllConnections === "function") server.closeAllConnections();
+  for (const socket of sockets) socket.destroy();
 }
 
 // One in-flight refresh per origin WITHIN this process. Concurrent 401s
