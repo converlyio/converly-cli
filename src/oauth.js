@@ -398,6 +398,16 @@ export async function loginFlow({
   const server = http.createServer();
   // The browser's held callback request, answered once the login is settled.
   let reply = null;
+  // Every answer closes its connection, and any connection the browser
+  // opened ahead of time is cut once the login is settled. Otherwise a
+  // browser's spare connection keeps the server, and so `converly login`
+  // itself, running for minutes after "You're logged in".
+  const unanswered = new Set();
+  server.on("request", (req, res) => {
+    res.setHeader("Connection", "close");
+    unanswered.add(res);
+    res.on("close", () => unanswered.delete(res));
+  });
   await new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", resolve);
@@ -474,7 +484,17 @@ export async function loginFlow({
     // it gets the plain error page (a no-op once it has been answered).
     if (reply) reply.page("Login didn't complete", "Something went wrong. Run converly login again.");
     server.close();
+    await closeConnections(server, unanswered);
   }
+}
+
+/** Let the last answers reach the browser (up to a second), then cut every connection. */
+async function closeConnections(server, unanswered) {
+  const deadline = Date.now() + 1000;
+  while (unanswered.size > 0 && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  if (typeof server.closeAllConnections === "function") server.closeAllConnections();
 }
 
 // One in-flight refresh per origin WITHIN this process. Concurrent 401s

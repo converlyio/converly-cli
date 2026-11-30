@@ -11,7 +11,7 @@ const OAUTH = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src
 // Runs a whole browser login against a fake authorization server in a child
 // process (the config directory is fixed at import, so HOME must be set first)
 // and reports what the browser's callback request got back.
-function runLogin(tokenOk, { blockSave = false } = {}) {
+function runLogin(tokenOk, { blockSave = false, preconnect = false } = {}) {
   const script = `
     import http from "node:http";
     const { loginFlow } = await import(${JSON.stringify(OAUTH)});
@@ -29,12 +29,14 @@ function runLogin(tokenOk, { blockSave = false } = {}) {
     await new Promise((r) => srv.listen(0, "127.0.0.1", r));
     const origin = "http://127.0.0.1:" + srv.address().port;
     let browser = null;
-    const done = loginFlow({ origin, noOpen: true, progress: (line) => {
+    const done = loginFlow({ origin, noOpen: true, progress: async (line) => {
       const m = line.match(/http:\\/\\/127\\.0\\.0\\.1:\\d+\\/authorize\\S*/);
       if (m && !browser) {
         const a = new URL(m[0]);
         const cb = new URL(a.searchParams.get("redirect_uri"));
         cb.searchParams.set("code", "c1"); cb.searchParams.set("state", a.searchParams.get("state"));
+        // A browser often opens a spare connection ahead of time and sends nothing on it.
+        if (${preconnect}) (await import("node:net")).connect(Number(cb.port), "127.0.0.1").on("error", () => {});
         // savedBeforeReply: were the credentials on disk when the browser got its answer?
         browser = fetch(cb, { redirect: "manual" }).then(async (r) => ({ status: r.status, location: r.headers.get("location"),
           savedBeforeReply: (await import("node:fs")).existsSync(${JSON.stringify("__CONFIG__")}), body: await r.text() }));
@@ -51,7 +53,7 @@ function runLogin(tokenOk, { blockSave = false } = {}) {
   const r = spawnSync(process.execPath, ["--input-type=module", "-e", script.replace("__CONFIG__", path.join(home, ".converly", "config.json"))], {
     env: { ...process.env, HOME: home, USERPROFILE: home, CONVERLY_API_KEY: "" },
     encoding: "utf8",
-    timeout: 20000,
+    timeout: preconnect ? 10000 : 20000,
   });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split("\n").pop());
@@ -78,4 +80,12 @@ test("a failed token exchange shows the error page, never the logged-in page", (
   assert.equal(r.status, 200);
   assert.match(r.body, /Login didn&#39;t complete|Login didn't complete/);
   assert.match(r.body, /invalid_grant/);
+});
+
+test("a browser's spare connection doesn't keep converly login running after it succeeds", () => {
+  // Before the fix the process waited out the server's 60-second header
+  // timeout on that idle connection; the spawn's 10-second limit catches it.
+  const r = runLogin(true, { preconnect: true });
+  assert.equal(r.outcome, "ok");
+  assert.equal(r.status, 302);
 });
