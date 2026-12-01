@@ -6,12 +6,12 @@
 import { apiRequest } from "../http.js";
 import { assertIdSegment } from "./ids.js";
 
-export async function triggerTypes({ flags, origin }) {
+export async function triggerTypes({ args = [], flags, origin }) {
   const result = await apiRequest(origin, "GET", "/trigger-types", {
-    query: { platform: flags.platform },
+    query: { platform: flags.platform, integration_id: args[0] },
     public: true,
   });
-  if (Array.isArray(result?.data)) {
+  if (!args[0] && Array.isArray(result?.data)) {
     result.data = toAgentTriggerCatalogue(result.data);
   }
   return result;
@@ -101,11 +101,23 @@ function parseJsonFlag(value, flagName) {
  * a --key (the webhook identifier) and no page filter. Exported so the
  * validation rules are testable without a network.
  */
+function filterFlags(flags) {
+  if (flags.filters === undefined) return undefined;
+  if (flags.pages !== undefined) throw new Error("Use --pages or --filters, not both.");
+  if (flags.json !== undefined) throw new Error("Use --json or --filters, not both.");
+  return parseJsonFlag(flags.filters, "filters");
+}
+
 export function buildTriggerConfig(flags) {
+  const filters = filterFlags(flags);
   if (flags.key !== undefined && flags.trigger !== "api") {
     throw new Error(
       "--key only applies to --trigger api. Form tool triggers filter by page, not by webhook key."
     );
+  }
+  if (filters !== undefined) {
+    if (!flags.trigger) throw new Error("Choose a tool with --trigger before setting --filters.");
+    return { integrationId: flags.trigger, ...(flags.key !== undefined ? { key: flags.key } : {}), filters };
   }
   if (flags.trigger === "api") {
     if (typeof flags.key !== "string" || flags.key === "") {
@@ -168,6 +180,7 @@ function buildActionConfig(flags) {
 }
 
 export async function create({ flags, origin }) {
+  filterFlags(flags);
   if (flags.json) {
     return apiRequest(origin, "POST", "/flows", {
       body: parseJsonFlag(flags.json, "json"),
@@ -203,9 +216,11 @@ export async function create({ flags, origin }) {
 }
 
 export async function update({ args, flags, origin }) {
+  const filters = filterFlags(flags);
+  if (filters !== undefined) return apiRequest(origin, "PATCH", `/flows/${requireFlowId(args, "converly flows update <flow_id> --filters '<rules>'")}`, { body: { trigger_config: { filters } } });
   if (!flags.json) {
     throw new Error(
-      "flows update takes --json with the fields to change, e.g. --json '{\"name\":\"New name\"}'."
+      "flows update takes --filters to change filters, or --json with the fields to change, e.g. --json '{\"name\":\"New name\"}'."
     );
   }
   return apiRequest(origin, "PATCH", `/flows/${requireFlowId(args, "converly flows update <flow_id> --json '{...}'")}`, {

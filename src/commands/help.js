@@ -26,12 +26,14 @@ export function articleUrl(input) {
   return `${HELP_ORIGIN}/${raw.replace(/^\/+/, "")}`;
 }
 
-export async function read({ args, origin }) {
+export async function read({ args, flags = {}, origin }) {
   const url = articleUrl(args?.[0]);
   if (!url) {
     throw new Error("Say which article to read: converly docs read <url from docs search>.");
   }
-  return apiRequest(origin, "GET", "/help/article", { query: { url } });
+  const part = flags.part === undefined ? undefined : Number(flags.part);
+  if (part !== undefined && (!/^\d+$/.test(String(flags.part)) || !Number.isSafeInteger(part) || part < 1)) throw new Error("--part must be a positive whole number.");
+  return apiRequest(origin, "GET", "/help/article", { query: { url, part } });
 }
 
 export const SUPPORT_KINDS = ["connection_problem", "form_tool_request", "delivery_problem", "question"];

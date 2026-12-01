@@ -176,7 +176,10 @@ export function pointAtDeployment(result, origin) {
     return result;
   }
   const out = { ...result };
-  if (typeof out.next_step === "string") out.next_step = proseWithDeployment(out.next_step, origin);
+  if (typeof out.next_step === "string") out.next_step = out.next_step.startsWith("converly ") ? (out.next_step.endsWith(deploymentFlag(origin)) ? out.next_step : out.next_step.trimEnd() + deploymentFlag(origin)) : proseWithDeployment(out.next_step, origin);
+  if (Array.isArray(out.filter_fields)) {
+    out.filter_fields = out.filter_fields.map(field => ({ ...field, value_guidance: proseWithDeployment(field.value_guidance, origin) }));
+  }
   if (Array.isArray(out.items)) {
     out.items = out.items.map((item) =>
       item && typeof item.command === "string" ? { ...item, command: withDeployment(item.command, origin) } : item
@@ -412,6 +415,23 @@ function renderEvent(result, { color }) {
   return lines.join("\n");
 }
 
+function renderTriggerFilters(result, { color }) {
+  if (!Array.isArray(result?.filter_fields)) return JSON.stringify(result, null, 2);
+  const lines = [];
+  for (const field of result.filter_fields) {
+    lines.push(bold(field.label, color), field.meaning, field.value_guidance);
+    if (Array.isArray(field.ops)) lines.push(field.ops.join(" / "));
+    lines.push("");
+  }
+  if (result.next_step) lines.push(result.next_step);
+  return lines.join("\n");
+}
+
+function renderTriggerOptions(result) {
+  const { next_step, ...data } = result ?? {};
+  return JSON.stringify(data, null, 2) + (next_step ? `\n\n${next_step}` : "");
+}
+
 function renderHelpSearch(result, { color }) {
   const articles = Array.isArray(result?.articles) ? result.articles : [];
   const lines = [];
@@ -419,6 +439,8 @@ function renderHelpSearch(result, { color }) {
     if (!a || typeof a !== "object") continue;
     lines.push(bold(a.title ?? a.url ?? "Untitled", color));
     if (a.description) lines.push(`  ${a.description}`);
+    if (a.heading) lines.push(`  ${a.heading}`);
+    if (a.passage) lines.push(`  ${a.passage}`);
     if (a.url) lines.push(dim(`  ${a.url}`, color));
     lines.push("");
   }
@@ -444,6 +466,8 @@ function renderSupport(result) {
 }
 
 const RENDERERS = {
+  "triggers": renderTriggerFilters,
+  "triggers options": renderTriggerOptions,
   login: renderLogin,
   status: renderStatus,
   whoami: renderWhoami,
@@ -458,7 +482,16 @@ const RENDERERS = {
  */
 export function formatResult(commandName, rawResult, { mode, origin, stream = process.stdout, env = process.env }) {
   const renderer = RENDERERS[commandName];
-  const result = pointAtDeployment(rawResult, origin);
+  let result = pointAtDeployment(rawResult, origin);
+  if (commandName === "flows get" || commandName === "flows list") {
+    const clean = flow => {
+      if (!flow?.trigger_config) return flow;
+      const trigger_config = { ...flow.trigger_config };
+      for (const key of ["pages", "pageFilter", "conditions"]) delete trigger_config[key];
+      return { ...flow, trigger_config };
+    };
+    result = commandName === "flows get" ? clean(result) : Array.isArray(result?.data) ? { ...result, data: result.data.map(clean) } : result;
+  }
   if (mode === "text" && renderer) {
     return renderer(result, { origin, color: useColor(stream, env) }) + "\n";
   }
@@ -508,7 +541,7 @@ export function cliSpeak(text, { commandFlags = [], origin } = {}) {
 /** Apply cliSpeak to every human-readable field of an error object. */
 export function translateError(error, ctx) {
   const out = { ...error };
-  for (const key of ["message", "user_message", "hint"]) {
+  for (const key of ["message", "user_message", "hint", "next_step"]) {
     if (typeof out[key] === "string") out[key] = cliSpeak(out[key], ctx);
   }
   return out;
@@ -525,6 +558,7 @@ export function formatError(payload, { mode, stream = process.stderr, env = proc
     lines.push(dim(error.message, color));
   }
   if (error.hint) lines.push(error.hint);
+  if (error.next_step) lines.push(error.next_step);
   const note = error.assistant_guidance?.text;
   if (typeof note === "string" && note !== main && !lines.includes(note)) lines.push(note);
   if (payload?.handoff?.url) lines.push(`Open this link to finish: ${payload.handoff.url}`);

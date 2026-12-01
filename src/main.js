@@ -266,9 +266,9 @@ export const COMMANDS = {
   },
   "triggers": {
     run: flows.triggerTypes,
-    usage: "converly triggers [--platform webflow|wordpress|wix|framer]",
+    usage: "converly triggers [<tool>] [--platform webflow|wordpress|wix|framer]",
     flags: ["platform"],
-    help: "Catalogue of trigger types and form-tool provider slugs. Use a slug from providers[] as the flow's trigger integrationId.",
+    help: "Catalogue of trigger types and form-tool provider slugs. Use a slug from providers[] as the flow's trigger integrationId. Pass a tool slug to see its filter fields and an illustrative command.",
   },
   "triggers connect": {
     run: triggers.connect,
@@ -280,7 +280,7 @@ export const COMMANDS = {
     run: triggers.options,
     usage: "converly triggers options <source> --site <site_id> [--query <text>] [--limit N]   (e.g. typeform)",
     flags: ["site", "query", "limit"],
-    help: "List a CONNECTED platform's filter options — the account's REAL forms / event types (with ids + names) — so you can offer the user a specific one instead of inventing values. Only requires_connection providers (Typeform, Calendly, Acuity, Jotform); connect first with `triggers connect`. Then narrow the flow by writing trigger_config.conditions, e.g. `converly flows update <flow_id> --json '{\"trigger_config\":{\"conditions\":{\"form\":{\"ids\":[\"...\"],\"names\":[\"...\"]}}}}'`. --query filters value names (case-insensitive); --limit caps values per field (default 50). Browser-detected form tools narrow by page instead (`flows create --pages`).",
+    help: "List a CONNECTED platform's filter options — the account's REAL forms / event types (with ids + names) — so you can offer the user a specific one instead of inventing values. Apply a value from the result with the returned --filters command. --query filters value names and --limit caps values per field (default 50).",
   },
   "actions": {
     run: flows.actionTypes,
@@ -302,21 +302,21 @@ export const COMMANDS = {
   },
   "flows create": {
     run: flows.create,
-    usage: "converly flows create --site <id> --name <name> --trigger <slug> --destination <slug> [--conversion-id <id> | --event-name <name>] [--value N --currency USD] [--pages /a,/b] | --json '<body>'   (api trigger: --trigger api --key <webhook-key>, no --pages)",
-    flags: ["json", "site", "name", "description", "trigger", "key", "pages", "destination", "conversion-id", "event-name", "custom", "value", "currency", "enhanced"],
-    help: "Create a draft flow. Simple form covers one trigger + one destination; --json takes the full flow body for anything richer. ALWAYS let the user pick the conversion rather than choosing one for them — run `converly destinations conversions <destination>` first and offer them the real list, since firing the wrong conversion quietly corrupts their reporting (Meta alone has ~17 standard events, so --event-name Lead is a guess, not a default). Google Ads takes --conversion-id, Meta and GA4 take --event-name, and --custom marks an event that isn't in the platform's standard list. --pages is OPTIONAL: omit it and the form trigger fires on every page (the common case); pass it to restrict to specific paths, e.g. --pages /contact,/demo. No filter is required. The api (webhook) trigger takes --key, the webhook identifier, instead of --pages.",
+    usage: "converly flows create --site <id> --name <name> --trigger <slug> --destination <slug> [--conversion-id <id> | --event-name <name>] [--value N --currency USD] [--pages /a,/b | --filters '<rules>'] | --json '<body>'   (api trigger: --trigger api --key <webhook-key>, no --pages)",
+    flags: ["json", "site", "name", "description", "trigger", "key", "pages", "filters", "destination", "conversion-id", "event-name", "custom", "value", "currency", "enhanced"],
+    help: "Create a draft flow. Pass --filters with the rules shown by converly triggers <tool>. Simple form covers one trigger + one destination; --json takes the full flow body for anything richer. ALWAYS let the user pick the conversion rather than choosing one for them — run `converly destinations conversions <destination>` first and offer them the real list, since firing the wrong conversion quietly corrupts their reporting (Meta alone has ~17 standard events, so --event-name Lead is a guess, not a default). Google Ads takes --conversion-id, Meta and GA4 take --event-name, and --custom marks an event that isn't in the platform's standard list. --pages is OPTIONAL: omit it and the form trigger fires on every page (the common case); pass it to restrict to specific paths, e.g. --pages /contact,/demo. No filter is required. The api (webhook) trigger takes --key, the webhook identifier, instead of --pages.",
   },
   "flows update": {
     run: flows.update,
-    usage: "converly flows update <flow_id> --json '{\"name\":\"...\"}'",
-    flags: ["json"],
-    help: "Update flow fields. Never pass status here — use publish/unpublish.",
+    usage: "converly flows update <flow_id> --json '{\"name\":\"...\"}' | --filters '<rules>'",
+    flags: ["json", "filters"],
+    help: "Update flow fields. Pass --filters to change filters while keeping the current tool. Never pass status here — use publish/unpublish.",
   },
   "flows delete": {
     run: flows.remove,
     usage: "converly flows delete <flow_id> --yes",
     flags: ["yes"],
-    help: "Delete a flow permanently. Requires --yes. If the flow is published, deleting also removes it from the live config, so it stops firing immediately.",
+    help: "Delete a flow permanently. If the user only wants the flow to stop sending, unpublish it instead of deleting it. Requires --yes. If the flow is published, deleting also removes it from the live config, so it stops firing immediately.",
   },
   "flows validate": {
     run: flows.validate,
@@ -340,7 +340,7 @@ export const COMMANDS = {
     run: events.list,
     usage: "converly events list [--site <id>] [--flow <id>] [--email x@y.com] [--status completed|failed] [--since ISO] [--until ISO] [--limit N]",
     flags: ["site", "flow", "email", "status", "since", "until", "limit"],
-    help: "Recent conversion events (bounded snapshot, max 100 — narrow with filters, there is no paging).",
+    help: "Recent conversion events (bounded snapshot, max 100 — narrow with filters, there is no paging). To confirm a test, pass the email the user submitted with --email. Emails are never shown in results.",
   },
   "events get": {
     run: events.get,
@@ -356,9 +356,9 @@ export const COMMANDS = {
   },
   "docs read": {
     run: help.read,
-    usage: "converly docs read <article url>",
-    flags: [],
-    help: "Read one help article in full, by the url `docs search` returned.",
+    usage: "converly docs read <article url> [--part N]",
+    flags: ["part"],
+    help: "Read one help article in full, by the url `docs search` returned. Use --part N to read another part of a long article.",
   },
   "support": {
     run: help.support,
@@ -398,6 +398,7 @@ export const COMMANDS = {
 // "no" as a positional), so it's rejected before any request is sent.
 const COMMAND_MAX_ARGS = {
   status: 1,
+  triggers: 1,
   "sites get": 1,
   "sites update": 1,
   "install snippet": 1,
