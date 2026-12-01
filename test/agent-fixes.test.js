@@ -60,7 +60,7 @@ test('one-tool discovery and options preserve server examples without field know
   const source = readFileSync('src/commands/triggers.js', 'utf8');
   assert.doesNotMatch(source, /trigger_config\.conditions|fieldKey|field\s*===|field\s*:\s*["'](?:form|calendar|event_type|page)["']/);
 });
-test('only flow read outputs strip old filter mirrors', () => {
+test('all flow outputs strip old filter mirrors', () => {
   const flow = { id: 'flow_test', trigger_config: { integrationId: 'test-tool', filters, pages: ['/__converly_filters_v2__'], pageFilter: 'specific', conditions: {} } };
   const opts = { mode: 'json', origin: 'https://app.converly.io' };
   const get = JSON.parse(formatResult('flows get', flow, opts));
@@ -68,7 +68,11 @@ test('only flow read outputs strip old filter mirrors', () => {
   const list = JSON.parse(formatResult('flows list', { data: [flow], has_more: true }, opts));
   assert.deepEqual(list.data[0], get);
   assert.equal(list.has_more, true);
-  assert.deepEqual(JSON.parse(formatResult('flows create', flow, opts)), flow);
+  for (const command of ['create', 'update', 'publish', 'unpublish', 'validate']) {
+    assert.deepEqual(JSON.parse(formatResult(`flows ${command}`, flow, opts)), get);
+    assert.deepEqual(JSON.parse(formatResult(`flows ${command}`, { flow }, opts)), { flow: get });
+    assert.doesNotMatch(formatResult(`flows ${command}`, { flow }, { ...opts, mode: 'text' }), /__converly_filters_v2__|pageFilter|conditions/);
+  }
   assert.equal(flow.trigger_config.pageFilter, 'specific');
 });
 test('both connect refusals carry the real site command from the server', async () => {
@@ -104,4 +108,26 @@ test('new command suggestions retain staging in JSON and text', () => {
   assert.equal(precise.next_step, rulesCommand + ' --staging');
   const error = translateError({ next_step: 'Set the address with `converly sites update site_test --domain <website>`.' }, { origin });
   assert.match(error.next_step, /converly sites update site_test --domain <website> --staging/);
+});
+
+test('options only adds missing selection guidance when an example exists', async () => {
+  for (const next_step of [
+    'The command uses the first listed value as an example, so ask the user which one is theirs and use that.',
+    'Ask the user which listed value is theirs and use that.',
+  ]) {
+    const result = await run(['triggers', 'options', 'future-tool', '--site', 'site_test'], () => [200, { example_filters: filters, next_step }]);
+    const next = JSON.parse(result.out).next_step;
+    assert.equal((next.match(/ask the user/gi) ?? []).length, 1);
+    assert.match(next, /Never invent values that are not in this list/);
+  }
+  const reply = { next_step: 'No example command is available because this result has no filter values to use.' };
+  const empty = await run(['triggers', 'options', 'future-tool', '--site', 'site_test'], () => [200, reply]);
+  assert.deepEqual(JSON.parse(empty.out), reply);
+});
+
+test('one-tool text shows field keys and examples, or says there are no filters', () => {
+  const result = formatResult('triggers', { filter_fields: [{ field: 'future_field', label: 'Future field', meaning: 'Choose which Future field counts.', example: filters }] }, { mode: 'text' });
+  assert.match(result, /Future field \(future_field\)/);
+  assert.ok(result.includes(JSON.stringify(filters, null, 2)));
+  assert.equal(formatResult('triggers', { filter_fields: [] }, { mode: 'text' }), 'This tool has no filters.\n');
 });

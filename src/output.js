@@ -417,9 +417,10 @@ function renderEvent(result, { color }) {
 
 function renderTriggerFilters(result, { color }) {
   if (!Array.isArray(result?.filter_fields)) return JSON.stringify(result, null, 2);
-  const lines = [];
+  const lines = result.filter_fields.length ? [] : ["This tool has no filters."];
   for (const field of result.filter_fields) {
-    lines.push(bold(field.label, color), field.meaning, field.value_guidance);
+    lines.push(bold(`${field.label} (${field.field})`, color), field.meaning, field.value_guidance);
+    if (field.example) lines.push(JSON.stringify(field.example, null, 2));
     if (Array.isArray(field.ops)) lines.push(field.ops.join(" / "));
     lines.push("");
   }
@@ -483,14 +484,17 @@ const RENDERERS = {
 export function formatResult(commandName, rawResult, { mode, origin, stream = process.stdout, env = process.env }) {
   const renderer = RENDERERS[commandName];
   let result = pointAtDeployment(rawResult, origin);
-  if (commandName === "flows get" || commandName === "flows list") {
-    const clean = flow => {
-      if (!flow?.trigger_config) return flow;
-      const trigger_config = { ...flow.trigger_config };
-      for (const key of ["pages", "pageFilter", "conditions"]) delete trigger_config[key];
-      return { ...flow, trigger_config };
+  if (commandName.startsWith("flows ")) {
+    const clean = value => {
+      if (Array.isArray(value)) return value.map(clean);
+      if (!value || typeof value !== "object") return value;
+      return Object.fromEntries(Object.entries(value).map(([key, child]) => [key,
+        key === "trigger_config" && child && typeof child === "object"
+          ? Object.fromEntries(Object.entries(child).filter(([field]) => !["pages", "pageFilter", "conditions"].includes(field)))
+          : clean(child),
+      ]));
     };
-    result = commandName === "flows get" ? clean(result) : Array.isArray(result?.data) ? { ...result, data: result.data.map(clean) } : result;
+    result = clean(result);
   }
   if (mode === "text" && renderer) {
     return renderer(result, { origin, color: useColor(stream, env) }) + "\n";

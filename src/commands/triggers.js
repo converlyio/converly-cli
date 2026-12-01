@@ -101,5 +101,7 @@ export async function options({ args, flags, origin }) {
   );
 
   const nextStep = result.next_step?.startsWith("converly ") ? `\`${result.next_step}\`` : result.next_step;
-  return { ...result, next_step: `Ask the user which listed value is theirs and use that. Never invent values that are not in this list.${nextStep ? ` ${nextStep}` : ""}` };
+  if (!result.example_filters) return result;
+  const selection = /ask the user which (?:listed value|one) is theirs/i.test(nextStep ?? "") ? "" : "Ask the user which listed value is theirs and use that. ";
+  return { ...result, next_step: `${selection}Never invent values that are not in this list.${nextStep ? ` ${nextStep}` : ""}` };
 }
