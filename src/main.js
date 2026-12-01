@@ -280,7 +280,7 @@ export const COMMANDS = {
     run: triggers.options,
     usage: "converly triggers options <source> --site <site_id> [--query <text>] [--limit N]   (e.g. typeform)",
     flags: ["site", "query", "limit"],
-    help: "List a CONNECTED platform's filter options — the account's REAL forms / event types (with ids + names) — so you can offer the user a specific one instead of inventing values. Apply a value from the result with the returned --filters command. --query filters value names and --limit caps values per field (default 50).",
+    help: "List a CONNECTED platform's filter options — the account's REAL forms / event types (with ids + names) — so you can offer the user a specific one instead of inventing values. Only connected providers support this command. Connect first with `converly triggers connect`. Apply a value from the result with the returned --filters command. --query filters value names (case-insensitive); --limit caps values per field (default 50). Browser-detected form tools narrow by page instead (`converly flows create --pages`).",
   },
   "actions": {
     run: flows.actionTypes,

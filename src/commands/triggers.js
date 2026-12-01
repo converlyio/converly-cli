@@ -100,5 +100,6 @@ export async function options({ args, flags, origin }) {
     }
   );
 
-  return result;
+  const nextStep = result.next_step?.startsWith("converly ") ? `\`${result.next_step}\`` : result.next_step;
+  return { ...result, next_step: `Ask the user which listed value is theirs and use that. Never invent values that are not in this list.${nextStep ? ` ${nextStep}` : ""}` };
 }

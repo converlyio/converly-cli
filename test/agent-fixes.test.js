@@ -54,7 +54,9 @@ test('one-tool discovery and options preserve server examples without field know
   const options = await run(['triggers', 'options', 'future-tool', '--site', 'site_test'], () => [200, reply]);
   const listed = JSON.parse(options.out);
   assert.deepEqual(listed.example_filters, reply.example_filters);
-  assert.ok(listed.next_step.startsWith(reply.next_step + ' --api http://127.0.0.1:'));
+  assert.ok(listed.next_step.includes(reply.next_step + ' --api http://127.0.0.1:'));
+  assert.match(listed.next_step, /Never invent values that are not in this list/);
+  assert.match(listed.next_step, /Ask the user which listed value is theirs/);
   const source = readFileSync('src/commands/triggers.js', 'utf8');
   assert.doesNotMatch(source, /trigger_config\.conditions|fieldKey|field\s*===|field\s*:\s*["'](?:form|calendar|event_type|page)["']/);
 });
