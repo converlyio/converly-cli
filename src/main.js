@@ -13,6 +13,7 @@ import { createRequire } from "node:module";
 import { resolveOrigin } from "./config.js";
 import { ApiError, AuthMissingError, setDefaultIdempotencyKey } from "./http.js";
 import * as auth from "./commands/auth.js";
+import * as emails from "./commands/emails.js";
 import * as sites from "./commands/sites.js";
 import * as destinations from "./commands/destinations.js";
 import * as flows from "./commands/flows.js";
@@ -34,6 +35,8 @@ const { version: VERSION } = require("../package.json");
 
 /** Flags that never take a value. */
 const BOOLEAN_FLAGS = new Set([
+  "on",
+  "off",
   "staging",
   "signup",
   "refresh",
@@ -90,7 +93,7 @@ export function parseArgv(argv) {
           flags[name] = value;
           // An explicit empty value ("--api=", "--idempotency-key=") is
           // never a valid selector — treat it as missing, not "".
-          if (value === "") missingValueFlags.push(name);
+          if (value === "" && name !== "to") missingValueFlags.push(name);
         }
       } else {
         const name = token.slice(2);
@@ -118,7 +121,7 @@ export function parseArgv(argv) {
         } else if (next === "") {
           // An explicit empty value ("--api ''") is not a valid selector.
           flags[name] = "";
-          missingValueFlags.push(name);
+          if (name !== "to") missingValueFlags.push(name);
           i++;
         } else {
           flags[name] = next;
@@ -155,6 +158,43 @@ const GLOBAL_FLAGS = new Set([
  * shape isn't obvious.
  */
 export const COMMANDS = {
+  "emails get": {
+    run: emails.get,
+    usage: "converly emails get <site_id>",
+    flags: [],
+    help: "Show Digest, Notifications and Errors settings, including recipients and schedules.",
+  },
+  "emails digest": {
+    run: emails.digest,
+    usage: "converly emails digest <site_id> --frequency weekly|daily|off [--to a@x.com,b@y.com]",
+    flags: ["frequency", "to"],
+    help: "Change Digest emails. --to replaces the recipient list. Without --to the list stays the same. Use --to= to clear the list while emails are off. Confirm every new email address with the person first. Everyone on the list receives this website’s numbers.",
+  },
+  "emails errors": {
+    run: emails.errors,
+    usage: "converly emails errors <site_id> --mode instant|daily|off [--to a@x.com,b@y.com]",
+    flags: ["mode", "to"],
+    help: "Change Errors emails. --to replaces the recipient list. Without --to the list stays the same. Use --to= to clear the list while emails are off. Confirm every new email address with the person first. Everyone on the list receives this website’s numbers.",
+  },
+  "notifications create": {
+    run: emails.createNotification,
+    usage: "converly notifications create <site_id> --name <name> --flow <flow_id|any> --operator fewer|exactly|more --threshold <number> --period day|weekday|week [--to a@x.com,b@y.com] [--idempotency-key <key>]",
+    flags: ["name", "flow", "operator", "threshold", "period", "to"],
+    help: "Create a notification. Any one flow checks each flow separately. Without --to, Converly uses the signed-in person. If no person is available, supply --to. Reuse --idempotency-key when retrying the same create. Confirm every new email address with the person first. Everyone on the list receives this website’s numbers.",
+  },
+  "notifications update": {
+    run: emails.updateNotification,
+    usage: "converly notifications update <site_id> <notification_id> [--name <name>] [--flow <flow_id|any>] [--operator fewer|exactly|more] [--threshold <number>] [--period day|weekday|week] [--to a@x.com,b@y.com] [--on | --off]",
+    flags: ["name", "flow", "operator", "threshold", "period", "to", "on", "off"],
+    help: "Edit a notification or turn it on or off. --to replaces the recipient list. Without --to the list stays the same. Use --to= to clear the list while emails are off. Confirm every new email address with the person first. Everyone on the list receives this website’s numbers.",
+  },
+  "notifications delete": {
+    run: emails.deleteNotification,
+    usage: "converly notifications delete <site_id> <notification_id>",
+    flags: [],
+    help: "Delete a notification. It will stop sending emails.",
+  },
+
   "login": {
     run: auth.login,
     usage: "converly login [--signup] [--device] [--browser] [--staging] [--no-open]",
@@ -397,6 +437,12 @@ export const COMMANDS = {
 // mistake, most often a mistyped boolean (`flows create --custom no` leaves
 // "no" as a positional), so it's rejected before any request is sent.
 const COMMAND_MAX_ARGS = {
+  "emails get": 1,
+  "emails digest": 1,
+  "emails errors": 1,
+  "notifications create": 1,
+  "notifications update": 2,
+  "notifications delete": 2,
   status: 1,
   triggers: 1,
   "sites get": 1,
