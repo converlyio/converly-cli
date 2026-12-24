@@ -113,7 +113,11 @@ test("help documents recipients, defaults, enums, request keys and the real comm
   assert.match(COMMANDS["emails digest"].help, /Without --to the list stays the same/);
   assert.match(COMMANDS["notifications create"].help, /signed-in person/);
   assert.match(COMMANDS["notifications create"].help, /Reuse --idempotency-key/);
-  assert.match(COMMANDS["notifications update"].help, /Confirm every new email address/);
+  assert.match(COMMANDS["notifications update"].help, /Confirm every new address with the person first/);
+  assert.match(COMMANDS["emails digest"].help, /everyone on the list sees this website’s numbers/);
+  assert.match(COMMANDS["emails errors"].help, /--to works as for the Digest/);
+  assert.doesNotMatch(COMMANDS["notifications delete"].help, /Confirm/);
+  assert.match(COMMANDS["notifications create"].help, /If the person doesn’t say what to watch, use --flow site/);
   for (const name of ["notifications create", "notifications update"]) {
     assert.ok(COMMANDS[name].usage.includes("--flow <flow_id|site|any>"));
     assert.match(COMMANDS[name].help, /This whole site/);

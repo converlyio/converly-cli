@@ -162,37 +162,37 @@ export const COMMANDS = {
     run: emails.get,
     usage: "converly emails get <site_id>",
     flags: [],
-    help: "Show Digest, Notifications and Errors settings, including recipients and schedules.",
+    help: "Show a website’s three kinds of email. The Digest is a regular summary of conversions. Errors tells people when a conversion fails to send. Notifications email people when a flow, or the whole website, gets an unusual number of conversions. Shows each one’s settings and recipients, and the schedule for the Digest and each notification.",
   },
   "emails digest": {
     run: emails.digest,
     usage: "converly emails digest <site_id> --frequency weekly|daily|off [--to a@x.com,b@y.com]",
     flags: ["frequency", "to"],
-    help: "Change Digest emails. --to replaces the recipient list. Without --to the list stays the same. Use --to= to clear the list while emails are off. Confirm every new email address with the person first. Everyone on the list receives this website’s numbers.",
+    help: "Set the Digest to weekly (Fridays at 3 PM), daily (every day at 8 AM) or off, in the website’s time zone. --to replaces the list with up to 10 addresses. Without --to the list stays the same. Use --to= to clear the list while emails are off. Confirm every new address with the person first, because everyone on the list sees this website’s numbers.",
   },
   "emails errors": {
     run: emails.errors,
     usage: "converly emails errors <site_id> --mode instant|daily|off [--to a@x.com,b@y.com]",
     flags: ["mode", "to"],
-    help: "Change Errors emails. --to replaces the recipient list. Without --to the list stays the same. Use --to= to clear the list while emails are off. Confirm every new email address with the person first. Everyone on the list receives this website’s numbers.",
+    help: "Set Errors to instant (an email as each conversion fails, up to 3 a day, with any more in a summary the next morning), daily (one summary each morning, only if something failed) or off. --to works as for the Digest.",
   },
   "notifications create": {
     run: emails.createNotification,
     usage: "converly notifications create <site_id> --name <name> --flow <flow_id|site|any> --operator fewer|exactly|more --threshold <number> --period day|weekday|week [--to a@x.com,b@y.com] [--idempotency-key <key>]",
     flags: ["name", "flow", "operator", "threshold", "period", "to"],
-    help: "Create a notification. --flow site adds up conversions across the website (This whole site). --flow any checks each active flow separately (Any individual flow). Use a flow ID to check one flow. --flow is required. Without --to, Converly uses the signed-in person. If no person is available, supply --to. Reuse --idempotency-key when retrying the same create. Confirm every new email address with the person first. Everyone on the list receives this website’s numbers.",
+    help: "Email people when conversions are fewer than, exactly or more than a number in a day, on a weekday or in a week. Converly checks each night for the period that just ended, in the website’s time zone. --flow is required. --flow site adds up every conversion on the website (the dashboard calls it This whole site, or This whole account when the account has one website). --flow any checks each active flow on its own and emails if any one matches (Any individual flow). A flow ID from converly flows list for this website watches just that flow. If the person doesn’t say what to watch, use --flow site. --operator is fewer (fewer than), exactly or more (more than). --threshold is the number of conversions. With fewer it must be at least 1, so \"fewer than 1\" means no conversions. --period day checks every day, weekday checks Monday to Friday and skips weekends, and week checks each week ending Sunday. --name shows in the Emails tab and in the email. --to takes up to 10 addresses. Without --to, Converly sends to the signed-in person. If no person is available, supply --to. Reuse --idempotency-key if you retry. Confirm every new address with the person first, because everyone on the list sees this website’s numbers.",
   },
   "notifications update": {
     run: emails.updateNotification,
     usage: "converly notifications update <site_id> <notification_id> [--name <name>] [--flow <flow_id|site|any>] [--operator fewer|exactly|more] [--threshold <number>] [--period day|weekday|week] [--to a@x.com,b@y.com] [--on | --off]",
     flags: ["name", "flow", "operator", "threshold", "period", "to", "on", "off"],
-    help: "Edit a notification or turn it on or off. --flow site chooses This whole site, --flow any chooses Any individual flow, and a flow ID chooses one flow. Without --flow the choice stays the same. --to replaces the recipient list. Without --to the list stays the same. Use --to= to clear the list while emails are off. Confirm every new email address with the person first. Everyone on the list receives this website’s numbers.",
+    help: "Change a notification, or turn it off and on with --off and --on. Only the options you give change. --flow site chooses This whole site, --flow any chooses Any individual flow, and a flow ID chooses one flow. Without --flow the choice stays the same. --to replaces the list with up to 10 addresses. Without --to the list stays the same. Use --to= to clear the list while emails are off. See notifications create for what each option means. Confirm every new address with the person first, because everyone on the list sees this website’s numbers.",
   },
   "notifications delete": {
     run: emails.deleteNotification,
     usage: "converly notifications delete <site_id> <notification_id>",
     flags: [],
-    help: "Delete a notification. It will stop sending emails.",
+    help: "Delete a notification. It stops sending emails.",
   },
 
   "login": {
