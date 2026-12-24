@@ -64,6 +64,29 @@ converly events get evt_XXX                  # whether each ad platform accepted
 
 A real submission is the proof that tracking works: it shows the tag is on the page, the form is detected and the conversion reached the ad platform.
 
+## Website emails and notifications
+
+Read the current settings with `converly emails get site_XXX`. To create or change a notification, use `--flow <flow_id|site|any>`:
+
+```text
+converly notifications create <site_id> --name <name> --flow <flow_id|site|any> --operator fewer|exactly|more --threshold <number> --period day|weekday|week
+converly notifications update <site_id> <notification_id> [--flow <flow_id|site|any>] [--on | --off]
+```
+
+For example, to watch the whole website:
+
+```bash
+converly notifications create site_XXX --name "Website volume" --flow site --operator fewer --threshold 5 --period day --idempotency-key website-volume-1
+```
+
+`--flow site` chooses **This whole site** and adds up conversions across the website. `--flow any` chooses **Any individual flow** and checks each active flow separately. A flow ID chooses one flow. Create requires a flow choice. On update, leaving out `--flow` keeps the current choice, including when you change the name, recipients or on/off setting.
+
+Whole-site totals include conversions from flows created during the period or paused or deleted since. Filtered-out submissions and unresolved filters do not count. The period is skipped unless at least one currently active flow existed at its start. Pausing or deleting the last eligible active flow stops whole-site checks too. For one flow and Any individual flow, late-created flows are left out. Any individual flow also leaves deleted flows out; deleting a specifically chosen flow pauses its notification.
+
+Replies say **This whole account** when the account has exactly one live website, otherwise **This whole site**, even if your API key can access only one website. These commands print the API’s JSON response, including its sentence, in both text and JSON output modes. A retried create with the same idempotency key keeps the original reply wording.
+
+Without `--to`, a create uses the signed-in person. If no person is available, supply `--to`. On update, `--to` replaces the list and omitting it keeps the list. Confirm every new email address with the person first. Everyone on the list receives this website’s numbers. Run `converly help notifications create` or `converly help notifications update` for all options.
+
 ## Help and support
 
 ```bash

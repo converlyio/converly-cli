@@ -178,15 +178,15 @@ export const COMMANDS = {
   },
   "notifications create": {
     run: emails.createNotification,
-    usage: "converly notifications create <site_id> --name <name> --flow <flow_id|any> --operator fewer|exactly|more --threshold <number> --period day|weekday|week [--to a@x.com,b@y.com] [--idempotency-key <key>]",
+    usage: "converly notifications create <site_id> --name <name> --flow <flow_id|site|any> --operator fewer|exactly|more --threshold <number> --period day|weekday|week [--to a@x.com,b@y.com] [--idempotency-key <key>]",
     flags: ["name", "flow", "operator", "threshold", "period", "to"],
-    help: "Create a notification. Any one flow checks each flow separately. Without --to, Converly uses the signed-in person. If no person is available, supply --to. Reuse --idempotency-key when retrying the same create. Confirm every new email address with the person first. Everyone on the list receives this website’s numbers.",
+    help: "Create a notification. --flow site adds up conversions across the website (This whole site). --flow any checks each active flow separately (Any individual flow). Use a flow ID to check one flow. --flow is required. Without --to, Converly uses the signed-in person. If no person is available, supply --to. Reuse --idempotency-key when retrying the same create. Confirm every new email address with the person first. Everyone on the list receives this website’s numbers.",
   },
   "notifications update": {
     run: emails.updateNotification,
-    usage: "converly notifications update <site_id> <notification_id> [--name <name>] [--flow <flow_id|any>] [--operator fewer|exactly|more] [--threshold <number>] [--period day|weekday|week] [--to a@x.com,b@y.com] [--on | --off]",
+    usage: "converly notifications update <site_id> <notification_id> [--name <name>] [--flow <flow_id|site|any>] [--operator fewer|exactly|more] [--threshold <number>] [--period day|weekday|week] [--to a@x.com,b@y.com] [--on | --off]",
     flags: ["name", "flow", "operator", "threshold", "period", "to", "on", "off"],
-    help: "Edit a notification or turn it on or off. --to replaces the recipient list. Without --to the list stays the same. Use --to= to clear the list while emails are off. Confirm every new email address with the person first. Everyone on the list receives this website’s numbers.",
+    help: "Edit a notification or turn it on or off. --flow site chooses This whole site, --flow any chooses Any individual flow, and a flow ID chooses one flow. Without --flow the choice stays the same. --to replaces the recipient list. Without --to the list stays the same. Use --to= to clear the list while emails are off. Confirm every new email address with the person first. Everyone on the list receives this website’s numbers.",
   },
   "notifications delete": {
     run: emails.deleteNotification,
