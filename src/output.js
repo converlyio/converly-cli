@@ -392,7 +392,7 @@ function renderEvent(result, { color }) {
   if (when) head.push(when);
   if (result?.flow_name) head.push(`flow "${result.flow_name}"`);
   const lines = [bold(head.join(" · "), color)];
-  if (result?.status) lines.push(`Status: ${String(result.status).replace(/_/g, " ")}`);
+  if (result?.status) lines.push(`Status: ${result.status === "no_consent" ? "No consent" : String(result.status).replace(/_/g, " ")}`);
   const actions = Array.isArray(result?.actions) ? result.actions : [];
   if (actions.length > 0) lines.push("");
   for (const a of actions) {
@@ -400,8 +400,9 @@ function renderEvent(result, { color }) {
     const status = a.server_status ?? a.client_status ?? "unknown";
     const ok = status === "success" || status === "sent";
     const failed = status === "failed";
-    const mark = ok ? green("✓", color) : failed ? red("✗", color) : yellow("•", color);
-    lines.push(`${mark} ${destinationName(a.integration_id)}: ${String(status).replace(/_/g, " ")}`);
+    const noConsent = status === "skipped_no_consent";
+    const mark = ok ? green("✓", color) : failed ? red("✗", color) : noConsent ? dim("•", color) : yellow("•", color);
+    lines.push(`${mark} ${destinationName(a.integration_id)}: ${noConsent ? "No consent" : String(status).replace(/_/g, " ")}`);
     if (a.reason) lines.push(`    ${a.reason}`);
     else if (a.error_code) lines.push(`    Reason code: ${a.error_code}`);
   }
