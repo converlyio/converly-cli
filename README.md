@@ -62,7 +62,19 @@ converly events list --limit 10
 converly events get evt_XXX                  # whether each ad platform accepted it, and why not
 ```
 
-A real submission is the proof that tracking works: it shows the tag is on the page, the form is detected and the conversion reached the ad platform.
+A No consent conversion proves the script and flow work, but not delivery to an ad platform. No consent is not a failure. Read the consent note and each destination's result. When contact details were not collected, find the test by time and flow without an email filter.
+
+## Cookie consent
+
+```bash
+converly consent get site_XXX
+converly consent enable site_XXX --integration <banner_id>
+converly consent settings site_XXX --banner-missing hold --gpc-mode on --strict false
+converly consent disable site_XXX
+converly events list --status no_consent
+```
+
+Use a banner ID returned by `consent get`. Enable and disable ask for confirmation. For agents and scripts, `--yes` records the user's agreement. A banner Converly has not seen needs a separate confirmation, or `--banner-confirmed`. Follow the returned setup instructions and check whether the saved settings are live.
 
 ## Help and support
 
@@ -87,7 +99,7 @@ Design notes for agent use:
 - When stdout isn't a terminal, stdout is one JSON document for every data command (help and version print text), and progress goes to stderr. Pass `--output json` to be certain.
 - Exit code 0 means success. Errors are JSON on stderr with the API's error code.
 - `converly login --device` is the way to log in from a headless agent: it prints a code and a link for the person to approve.
-- Each POST generates an idempotency key for its own internal retry. To make an explicit retry of the same operation safe across invocations, pass the same `--idempotency-key` value both times.
+- Consent commands read the current settings before a change. If someone changes them before the save, the change is refused. If the result is uncertain, read the settings again before making another change. Other POST commands generate an idempotency key. Pass the same `--idempotency-key` value when repeating those commands to avoid duplicates.
 - Ad platform credentials never pass through the CLI. Connecting a destination returns a Converly-hosted link where a person authorizes the platform directly.
 
 ## All commands

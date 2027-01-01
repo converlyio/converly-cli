@@ -394,18 +394,51 @@ function renderEvent(result, { color }) {
   const lines = [bold(head.join(" · "), color)];
   if (result?.status) lines.push(`Status: ${result.status === "no_consent" ? "No consent" : String(result.status).replace(/_/g, " ")}`);
   const actions = Array.isArray(result?.actions) ? result.actions : [];
+  if (result?.status === "no_consent" || actions.some((a) => a?.server_status === "skipped_no_consent" || a?.client_status === "skipped_no_consent")) {
+    lines.push("No consent is not a failure.");
+  }
+  if (typeof result?.consent_note?.sentence === "string") {
+    lines.push("", result.consent_note.sentence);
+    if (typeof result.consent_note.help_url === "string") lines.push(result.consent_note.help_url);
+  }
   if (actions.length > 0) lines.push("");
   for (const a of actions) {
     if (!a || typeof a !== "object") continue;
-    const status = a.server_status ?? a.client_status ?? "unknown";
-    const ok = status === "success" || status === "sent";
-    const failed = status === "failed";
+    const status = a.server_status === "failed" ? "failed"
+      : ["error", "failed"].includes(a.client_status) ? a.client_status
+      : a.server_status === "skipped_no_consent" && a.client_status === "fired" ? "fired"
+      : a.server_status ?? a.client_status ?? "unknown";
+    const ok = status === "success" || status === "sent" || status === "fired";
+    const failed = status === "failed" || status === "error";
     const noConsent = status === "skipped_no_consent";
     const mark = ok ? green("✓", color) : failed ? red("✗", color) : noConsent ? dim("•", color) : yellow("•", color);
     lines.push(`${mark} ${destinationName(a.integration_id)}: ${noConsent ? "No consent" : String(status).replace(/_/g, " ")}`);
+    if (a.server_status && a.client_status && a.server_status !== a.client_status) {
+      const label = (value) => value === "skipped_no_consent" ? "No consent" : String(value).replace(/_/g, " ");
+      lines.push(`    Server: ${label(a.server_status)}`, `    Browser: ${label(a.client_status)}`);
+    }
     if (a.reason) lines.push(`    ${a.reason}`);
     else if (a.error_code) lines.push(`    Reason code: ${a.error_code}`);
   }
+  const consent = result?.consent;
+  if (consent && typeof consent === "object" && !Array.isArray(consent)) {
+    const choices = { g: "Granted", d: "Denied", u: "Unknown" };
+    const sources = { banner: "Cookie banner", consent_mode: "Google Consent Mode", both: "Cookie banner and Google Consent Mode", gpc: "Global Privacy Control", none: "No consent signal" };
+    const details = [];
+    if (typeof consent.provider === "string") details.push(`  Provider: ${consent.provider}`);
+    if (typeof consent.marketing === "string" && Object.hasOwn(choices, consent.marketing)) details.push(`  Marketing: ${choices[consent.marketing]}`);
+    if (typeof consent.analytics === "string" && Object.hasOwn(choices, consent.analytics)) details.push(`  Analytics: ${choices[consent.analytics]}`);
+    if (typeof consent.read_from === "string" && Object.hasOwn(sources, consent.read_from)) details.push(`  Read from: ${sources[consent.read_from]}`);
+    if (details.length) lines.push("", "Cookie consent", ...details);
+  }
+  const states = { collected: "Collected", not_collected: "Not collected", removed: "Removed", not_on_form: "Not on form" };
+  const fields = { name: "Name", email: "Email", phone: "Phone", ip: "IP address", click_ids: "Click IDs" };
+  const fieldLines = [];
+  for (const [key, label] of Object.entries(fields)) {
+    const state = result?.field_states?.[key];
+    if (typeof state === "string" && Object.hasOwn(states, state)) fieldLines.push(`  ${label}: ${states[state]}`);
+  }
+  if (fieldLines.length) lines.push("", "Field states", ...fieldLines);
   const notices = Array.isArray(result?.notices) ? result.notices : [];
   for (const n of notices) {
     const text = n?.user_message ?? n?.message ?? n?.error_code;

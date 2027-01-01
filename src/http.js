@@ -116,7 +116,7 @@ async function readBody(res) {
 /**
  * Perform one /v1 request.
  *
- * opts: { body, query, idempotencyKey, public }
+ * opts: { body, query, idempotencyKey, public, ifMatch }
  * `public: true` marks a no-auth catalogue endpoint — no credential is
  * attached and no login is required.
  */
@@ -131,7 +131,7 @@ export async function apiRequest(origin, method, apiPath, opts = {}) {
 
   // One key per logical operation — shared by every attempt below.
   const idempotencyKey =
-    method === "POST"
+    method === "POST" && opts.ifMatch === undefined
       ? (opts.idempotencyKey ?? defaultIdempotencyKey ?? crypto.randomUUID())
       : null;
 
@@ -146,7 +146,13 @@ export async function apiRequest(origin, method, apiPath, opts = {}) {
   const CHECK_STATE_HINT =
     "The result is uncertain — check the current state before retrying.";
   const ambiguous = (err) => {
-    if (method === "POST") {
+    if (opts.ifMatch !== undefined) {
+      // Consent writes use a revision check, not a response replay cache.
+      // A fresh CLI invocation reads a new revision, so never suggest retrying it.
+      err.outcomeUncertain = true;
+      err.retryHint = "The result is uncertain. Read the current consent settings before making another change.";
+      err.message = `${err.message} ${err.retryHint}`;
+    } else if (method === "POST") {
       err.retryable = true;
       err.idempotencyKey = idempotencyKey;
       err.message = `${err.message} Safe to retry with --idempotency-key ${idempotencyKey}.`;
@@ -183,6 +189,7 @@ export async function apiRequest(origin, method, apiPath, opts = {}) {
       payload = JSON.stringify(opts.body);
     }
     if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
+    if (opts.ifMatch !== undefined) headers["If-Match"] = opts.ifMatch;
     let res;
     try {
       res = await fetch(url, {

@@ -1,0 +1,686 @@
+{
+  "source": "converly-frontend/src/lib/consent/__tests__/__snapshots__/event.test.ts.snap (slice 6b). Note placeholders are preserved from that snapshot.",
+  "boards": {
+    "Accepted": {
+      "actions": [
+        {
+          "action_id": "action-0",
+          "attempts": 1,
+          "client_status": "fired",
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "both",
+          "integration_id": "google-ads",
+          "response_status": null,
+          "server_status": "success"
+        },
+        {
+          "action_id": "action-1",
+          "attempts": 1,
+          "client_status": "fired",
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "both",
+          "integration_id": "meta",
+          "response_status": null,
+          "server_status": "success"
+        },
+        {
+          "action_id": "action-2",
+          "attempts": 1,
+          "client_status": null,
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "server",
+          "integration_id": "google-analytics",
+          "response_status": null,
+          "server_status": "success"
+        }
+      ],
+      "consent": {
+        "analytics": "g",
+        "marketing": "g",
+        "provider": "cookieyes",
+        "read_from": "both"
+      },
+      "consent_note": null,
+      "consent_reason": null,
+      "field_states": {
+        "click_ids": "collected",
+        "email": "collected",
+        "ip": "collected",
+        "name": "collected",
+        "phone": "collected"
+      },
+      "status": "completed",
+      "user_data_available": {
+        "email": true,
+        "name": true,
+        "phone": true
+      }
+    },
+    "Analytics-Declined": {
+      "actions": [
+        {
+          "action_id": "action-0",
+          "attempts": 1,
+          "client_status": "fired",
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "both",
+          "integration_id": "google-ads",
+          "response_status": null,
+          "server_status": "success"
+        },
+        {
+          "action_id": "action-1",
+          "attempts": 0,
+          "client_status": null,
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "server",
+          "integration_id": "google-analytics",
+          "response_status": null,
+          "server_status": "skipped_no_consent"
+        }
+      ],
+      "consent": {
+        "analytics": "d",
+        "marketing": "g",
+        "provider": "cookieyes",
+        "read_from": "both"
+      },
+      "consent_note": {
+        "code": "analytics_declined",
+        "help_url": "[notes.helpUrl]",
+        "sentence": "[notes.analytics_declined]"
+      },
+      "consent_reason": "analytics_declined",
+      "field_states": {
+        "click_ids": "collected",
+        "email": "collected",
+        "ip": "not_on_form",
+        "name": "collected",
+        "phone": "not_on_form"
+      },
+      "status": "completed",
+      "user_data_available": {
+        "email": true,
+        "name": true,
+        "phone": false
+      }
+    },
+    "Banner-Did-Not-Load": {
+      "actions": [
+        {
+          "action_id": "action-0",
+          "attempts": 0,
+          "client_status": "skipped_no_consent",
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "both",
+          "integration_id": "google-ads",
+          "response_status": null,
+          "server_status": "skipped_no_consent"
+        },
+        {
+          "action_id": "action-1",
+          "attempts": 0,
+          "client_status": null,
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "server",
+          "integration_id": "google-analytics",
+          "response_status": null,
+          "server_status": "skipped_no_consent"
+        }
+      ],
+      "consent": {
+        "analytics": "u",
+        "marketing": "u",
+        "provider": "cookieyes",
+        "read_from": "none"
+      },
+      "consent_note": {
+        "code": "banner_not_loaded_held",
+        "help_url": "[notes.helpUrl]",
+        "sentence": "[notes.banner_not_loaded_held]"
+      },
+      "consent_reason": "banner_not_loaded_held",
+      "field_states": {
+        "click_ids": "not_collected",
+        "email": "not_collected",
+        "ip": "not_collected",
+        "name": "not_collected",
+        "phone": "not_collected"
+      },
+      "status": "no_consent",
+      "user_data_available": {
+        "email": false,
+        "name": false,
+        "phone": false
+      }
+    },
+    "Banner-Did-Not-Load-Sent": {
+      "actions": [
+        {
+          "action_id": "action-0",
+          "attempts": 1,
+          "client_status": "fired",
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "both",
+          "integration_id": "google-ads",
+          "response_status": null,
+          "server_status": "success"
+        },
+        {
+          "action_id": "action-1",
+          "attempts": 1,
+          "client_status": null,
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "server",
+          "integration_id": "google-analytics",
+          "response_status": null,
+          "server_status": "success"
+        }
+      ],
+      "consent": {
+        "analytics": "g",
+        "marketing": "g",
+        "provider": "cookieyes",
+        "read_from": "none"
+      },
+      "consent_note": {
+        "code": "banner_not_loaded_sent",
+        "help_url": "[notes.helpUrl]",
+        "sentence": "[notes.banner_not_loaded_sent]"
+      },
+      "consent_reason": "banner_not_loaded_sent",
+      "field_states": {
+        "click_ids": "collected",
+        "email": "collected",
+        "ip": "not_on_form",
+        "name": "collected",
+        "phone": "not_on_form"
+      },
+      "status": "completed",
+      "user_data_available": {
+        "email": true,
+        "name": true,
+        "phone": false
+      }
+    },
+    "Before": {
+      "actions": [
+        {
+          "action_id": "action-0",
+          "attempts": 1,
+          "client_status": "fired",
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "both",
+          "integration_id": "google-ads",
+          "response_status": null,
+          "server_status": "success"
+        },
+        {
+          "action_id": "action-1",
+          "attempts": 1,
+          "client_status": "fired",
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "both",
+          "integration_id": "meta",
+          "response_status": null,
+          "server_status": "success"
+        },
+        {
+          "action_id": "action-2",
+          "attempts": 1,
+          "client_status": null,
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "server",
+          "integration_id": "google-analytics",
+          "response_status": null,
+          "server_status": "success"
+        }
+      ],
+      "consent": null,
+      "consent_note": null,
+      "consent_reason": null,
+      "field_states": {
+        "click_ids": "collected",
+        "email": "collected",
+        "ip": "not_on_form",
+        "name": "collected",
+        "phone": "not_on_form"
+      },
+      "status": "completed",
+      "user_data_available": {
+        "email": true,
+        "name": true,
+        "phone": false
+      }
+    },
+    "Declined": {
+      "actions": [
+        {
+          "action_id": "action-0",
+          "attempts": 0,
+          "client_status": "skipped_no_consent",
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "both",
+          "integration_id": "google-ads",
+          "response_status": null,
+          "server_status": "skipped_no_consent"
+        },
+        {
+          "action_id": "action-1",
+          "attempts": 0,
+          "client_status": null,
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "server",
+          "integration_id": "google-analytics",
+          "response_status": null,
+          "server_status": "skipped_no_consent"
+        }
+      ],
+      "consent": {
+        "analytics": "d",
+        "marketing": "d",
+        "provider": "cookieyes",
+        "read_from": "both"
+      },
+      "consent_note": {
+        "code": "declined",
+        "help_url": "[notes.helpUrl]",
+        "sentence": "[notes.declined]"
+      },
+      "consent_reason": "declined",
+      "field_states": {
+        "click_ids": "not_collected",
+        "email": "not_collected",
+        "ip": "not_collected",
+        "name": "not_collected",
+        "phone": "not_collected"
+      },
+      "status": "no_consent",
+      "user_data_available": {
+        "email": false,
+        "name": false,
+        "phone": false
+      }
+    },
+    "Details-Removed": {
+      "actions": [
+        {
+          "action_id": "action-0",
+          "attempts": 1,
+          "client_status": "fired",
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "both",
+          "integration_id": "google-ads",
+          "response_status": null,
+          "server_status": "success"
+        },
+        {
+          "action_id": "action-1",
+          "attempts": 1,
+          "client_status": "fired",
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "both",
+          "integration_id": "meta",
+          "response_status": null,
+          "server_status": "success"
+        },
+        {
+          "action_id": "action-2",
+          "attempts": 1,
+          "client_status": null,
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "server",
+          "integration_id": "google-analytics",
+          "response_status": null,
+          "server_status": "success"
+        }
+      ],
+      "consent": {
+        "analytics": "g",
+        "marketing": "g",
+        "provider": "cookieyes",
+        "read_from": "both"
+      },
+      "consent_note": null,
+      "consent_reason": null,
+      "field_states": {
+        "click_ids": "collected",
+        "email": "removed",
+        "ip": "removed",
+        "name": "removed",
+        "phone": "removed"
+      },
+      "status": "completed",
+      "user_data_available": {
+        "email": false,
+        "name": false,
+        "phone": false
+      }
+    },
+    "GPC": {
+      "actions": [
+        {
+          "action_id": "action-0",
+          "attempts": 0,
+          "client_status": "skipped_no_consent",
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "both",
+          "integration_id": "google-ads",
+          "response_status": null,
+          "server_status": "skipped_no_consent"
+        },
+        {
+          "action_id": "action-1",
+          "attempts": 0,
+          "client_status": null,
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "server",
+          "integration_id": "google-analytics",
+          "response_status": null,
+          "server_status": "skipped_no_consent"
+        }
+      ],
+      "consent": {
+        "analytics": "d",
+        "marketing": "d",
+        "provider": "cookieyes",
+        "read_from": "gpc"
+      },
+      "consent_note": {
+        "code": "gpc",
+        "help_url": "[notes.helpUrl]",
+        "sentence": "[notes.gpc]"
+      },
+      "consent_reason": "gpc",
+      "field_states": {
+        "click_ids": "not_collected",
+        "email": "not_collected",
+        "ip": "not_collected",
+        "name": "not_collected",
+        "phone": "not_collected"
+      },
+      "status": "no_consent",
+      "user_data_available": {
+        "email": false,
+        "name": false,
+        "phone": false
+      }
+    },
+    "Marketing-Declined": {
+      "actions": [
+        {
+          "action_id": "action-0",
+          "attempts": 0,
+          "client_status": "skipped_no_consent",
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "both",
+          "integration_id": "google-ads",
+          "response_status": null,
+          "server_status": "skipped_no_consent"
+        },
+        {
+          "action_id": "action-1",
+          "attempts": 0,
+          "client_status": "skipped_no_consent",
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "both",
+          "integration_id": "meta",
+          "response_status": null,
+          "server_status": "skipped_no_consent"
+        },
+        {
+          "action_id": "action-2",
+          "attempts": 1,
+          "client_status": null,
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "server",
+          "integration_id": "google-analytics",
+          "response_status": null,
+          "server_status": "success"
+        }
+      ],
+      "consent": {
+        "analytics": "g",
+        "marketing": "d",
+        "provider": "cookieyes",
+        "read_from": "both"
+      },
+      "consent_note": {
+        "code": "marketing_declined",
+        "help_url": "[notes.helpUrl]",
+        "sentence": "[notes.marketing_declined]"
+      },
+      "consent_reason": "marketing_declined",
+      "field_states": {
+        "click_ids": "not_collected",
+        "email": "not_collected",
+        "ip": "not_collected",
+        "name": "not_collected",
+        "phone": "not_collected"
+      },
+      "status": "completed",
+      "user_data_available": {
+        "email": false,
+        "name": false,
+        "phone": false
+      }
+    },
+    "No-Answer": {
+      "actions": [
+        {
+          "action_id": "action-0",
+          "attempts": 1,
+          "client_status": "fired",
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "both",
+          "integration_id": "google-ads",
+          "response_status": null,
+          "server_status": "success"
+        },
+        {
+          "action_id": "action-1",
+          "attempts": 1,
+          "client_status": null,
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "server",
+          "integration_id": "google-analytics",
+          "response_status": null,
+          "server_status": "success"
+        }
+      ],
+      "consent": {
+        "analytics": "g",
+        "marketing": "g",
+        "provider": "cookieyes",
+        "read_from": "banner"
+      },
+      "consent_note": {
+        "code": "banner_default_allows",
+        "help_url": "[notes.helpUrl]",
+        "sentence": "[notes.banner_default_allows]"
+      },
+      "consent_reason": "banner_default_allows",
+      "field_states": {
+        "click_ids": "collected",
+        "email": "collected",
+        "ip": "not_on_form",
+        "name": "collected",
+        "phone": "not_on_form"
+      },
+      "status": "completed",
+      "user_data_available": {
+        "email": true,
+        "name": true,
+        "phone": false
+      }
+    },
+    "No-Answer-Left": {
+      "actions": [
+        {
+          "action_id": "action-0",
+          "attempts": 0,
+          "client_status": "skipped_no_consent",
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "both",
+          "integration_id": "google-ads",
+          "response_status": null,
+          "server_status": "skipped_no_consent"
+        },
+        {
+          "action_id": "action-1",
+          "attempts": 0,
+          "client_status": null,
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "server",
+          "integration_id": "google-analytics",
+          "response_status": null,
+          "server_status": "skipped_no_consent"
+        }
+      ],
+      "consent": {
+        "analytics": "u",
+        "marketing": "u",
+        "provider": "cookieyes",
+        "read_from": "banner"
+      },
+      "consent_note": {
+        "code": "no_answer",
+        "help_url": "[notes.helpUrl]",
+        "sentence": "[notes.no_answer]"
+      },
+      "consent_reason": "no_answer",
+      "field_states": {
+        "click_ids": "not_collected",
+        "email": "not_collected",
+        "ip": "not_collected",
+        "name": "not_collected",
+        "phone": "not_collected"
+      },
+      "status": "no_consent",
+      "user_data_available": {
+        "email": false,
+        "name": false,
+        "phone": false
+      }
+    },
+    "No-Integration": {
+      "actions": [
+        {
+          "action_id": "action-0",
+          "attempts": 1,
+          "client_status": "fired",
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "both",
+          "integration_id": "google-ads",
+          "response_status": null,
+          "server_status": "success"
+        },
+        {
+          "action_id": "action-1",
+          "attempts": 1,
+          "client_status": "fired",
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "both",
+          "integration_id": "meta",
+          "response_status": null,
+          "server_status": "success"
+        },
+        {
+          "action_id": "action-2",
+          "attempts": 1,
+          "client_status": null,
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "server",
+          "integration_id": "google-analytics",
+          "response_status": null,
+          "server_status": "success"
+        }
+      ],
+      "consent": null,
+      "consent_note": null,
+      "consent_reason": null,
+      "field_states": {
+        "click_ids": "collected",
+        "email": "collected",
+        "ip": "collected",
+        "name": "collected",
+        "phone": "collected"
+      },
+      "status": "completed",
+      "user_data_available": {
+        "email": true,
+        "name": true,
+        "phone": true
+      }
+    },
+    "No-Signal": {
+      "actions": [
+        {
+          "action_id": "action-0",
+          "attempts": 1,
+          "client_status": null,
+          "duration_ms": null,
+          "error_code": null,
+          "fire_mode": "server",
+          "integration_id": "google-ads",
+          "response_status": null,
+          "server_status": "success"
+        }
+      ],
+      "consent": {
+        "analytics": "u",
+        "marketing": "u",
+        "provider": "cookieyes",
+        "read_from": "none"
+      },
+      "consent_note": {
+        "code": "no_signal",
+        "help_url": "[notes.helpUrl]",
+        "sentence": "[notes.no_signal]"
+      },
+      "consent_reason": "no_signal",
+      "field_states": {
+        "click_ids": "not_on_form",
+        "email": "collected",
+        "ip": "not_on_form",
+        "name": "collected",
+        "phone": "not_on_form"
+      },
+      "status": "completed",
+      "user_data_available": {
+        "email": true,
+        "name": true,
+        "phone": false
+      }
+    }
+  }
+}

@@ -18,6 +18,7 @@ import * as destinations from "./commands/destinations.js";
 import * as flows from "./commands/flows.js";
 import * as triggers from "./commands/triggers.js";
 import * as events from "./commands/events.js";
+import * as consent from "./commands/consent.js";
 import * as misc from "./commands/misc.js";
 import * as help from "./commands/help.js";
 import {
@@ -45,6 +46,7 @@ const BOOLEAN_FLAGS = new Set([
   "yes",
   "device",
   "browser",
+  "banner-confirmed",
 ]);
 
 // Explicit boolean values are accepted ONLY as the exact words true/false
@@ -336,17 +338,41 @@ export const COMMANDS = {
     flags: [],
     help: "Take a flow offline.",
   },
+  "consent get": {
+    run: consent.get,
+    usage: "converly consent get <site_id>",
+    flags: [],
+    help: "Read cookie consent settings, detected banners and available integrations. During tracking setup, offer an integration only after a conversion arrives and a banner is found. Ask once and accept no.",
+  },
+  "consent enable": {
+    run: consent.enable,
+    usage: "converly consent enable <site_id> --integration <banner_id> [--yes] [--banner-confirmed]",
+    flags: ["integration", "banner-confirmed"],
+    help: "Enable a cookie consent integration. Use an integration ID returned by consent get. Asks for confirmation unless --yes is given. Pass --yes only after the user agrees. If Converly has not seen the banner, asks again whether it is installed on this website. --banner-confirmed records that separate confirmation. Follow the returned setup instructions. Saved settings may not yet be live.",
+  },
+  "consent settings": {
+    run: consent.settings,
+    usage: "converly consent settings <site_id> [--banner-missing hold|send] [--gpc-mode off|on|legacy] [--strict true|false]",
+    flags: ["banner-missing", "gpc-mode", "strict"],
+    help: "Change only the supplied cookie consent settings. --banner-missing chooses whether to hold or send conversions when the banner is missing. --gpc-mode controls Global Privacy Control. Reads the current settings first and refuses the change if someone changes them before it is saved. Use consent enable or consent disable to change the integration.",
+  },
+  "consent disable": {
+    run: consent.disable,
+    usage: "converly consent disable <site_id> [--yes]",
+    flags: [],
+    help: "Disable the cookie consent integration. Asks for confirmation unless --yes is given. Pass --yes only after the user agrees. Follow any returned instructions for removing extra banner setup. Global Privacy Control stays as set.",
+  },
   "events list": {
     run: events.list,
-    usage: "converly events list [--site <id>] [--flow <id>] [--email x@y.com] [--status completed|failed] [--since ISO] [--until ISO] [--limit N]",
+    usage: "converly events list [--site <id>] [--flow <id>] [--email x@y.com] [--status completed|failed|no_consent] [--since ISO] [--until ISO] [--limit N]",
     flags: ["site", "flow", "email", "status", "since", "until", "limit"],
-    help: "Recent conversion events (bounded snapshot, max 100 — narrow with filters, there is no paging). To confirm a test, pass the email the user submitted with --email. Emails are never shown in results.",
+    help: "Recent conversions, up to 100. Narrow with filters. No consent is not a failure. It proves the script and flow work, but not delivery to an ad platform. Read the consent note and each destination's result. When contact details were not collected, find the test by time and flow without an email filter. Otherwise, use --email to find a test submission. Emails are never shown in results.",
   },
   "events get": {
     run: events.get,
     usage: "converly events get <event_id>",
     flags: [],
-    help: "One event with per-destination delivery status and any pipeline notices.",
+    help: "One conversion with each destination's result, consent note, consent details and field states. No consent is not a failure and needs no repair. Read the consent note as written and check each destination separately for real delivery failures.",
   },
   "docs search": {
     run: help.search,
@@ -419,6 +445,10 @@ const COMMAND_MAX_ARGS = {
   "flows publish": 1,
   "flows unpublish": 1,
   "events get": 1,
+  "consent get": 1,
+  "consent enable": 1,
+  "consent settings": 1,
+  "consent disable": 1,
   // A question may arrive unquoted (`docs search cookie banner`); the words
   // are joined back together.
   "docs search": 30,
@@ -436,7 +466,8 @@ function overviewHelp() {
     "print plain sentences instead. --output json|text forces either (env",
     "CONVERLY_OUTPUT works too). Other global flags: --staging (staging",
     "deployment), --api <origin> (custom deployment), --idempotency-key",
-    "<key> (pin the key for a POST so an explicit retry can't double-create).",
+    "<key> (avoid duplicate creates when repeating other POST commands).",
+    "Consent changes are checked against the settings read before saving.",
     "Auth: `converly login`, or set CONVERLY_API_KEY for headless use.",
     "",
     "Before building, get three facts from the user (or the repo): the",
