@@ -70,15 +70,14 @@ export async function settings({ args, flags, origin }) {
   const body = {};
   for (const [flag, key, choices] of [
     ["banner-missing", "banner_missing", ["hold", "send"]],
-    ["gpc-mode", "gpc_mode", ["off", "on", "legacy"]],
-    ["strict", "strict", ["true", "false"]],
+    ["gpc-mode", "gpc_mode", ["off", "on"]],
   ]) {
     if (flags[flag] === undefined) continue;
     if (!choices.includes(flags[flag])) throw new Error(`--${flag} must be ${choices.join(" or ")}.`);
-    body[key] = flag === "strict" ? flags[flag] === "true" : flags[flag];
+    body[key] = flags[flag];
   }
   if (Object.keys(body).length === 0) {
-    throw new Error("Choose at least one setting with --banner-missing, --gpc-mode or --strict.");
+    throw new Error("Choose at least one setting with --banner-missing or --gpc-mode.");
   }
   const current = await apiRequest(origin, "GET", path);
   return apiRequest(origin, "PUT", path, { ifMatch: revisionOf(current), body });

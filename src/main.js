@@ -348,19 +348,19 @@ export const COMMANDS = {
     run: consent.enable,
     usage: "converly consent enable <site_id> --integration <banner_id> [--yes] [--banner-confirmed]",
     flags: ["integration", "banner-confirmed"],
-    help: "Enable a cookie consent integration. Use an integration ID returned by consent get. Asks for confirmation unless --yes is given. Pass --yes only after the user agrees. If Converly has not seen the banner, asks again whether it is installed on this website. --banner-confirmed records that separate confirmation. Follow the returned setup instructions. Saved settings may not yet be live.",
+    help: "Enable a cookie consent integration. Use an integration ID returned by consent get. Asks for confirmation unless --yes is given. Ask the user and get their yes before enabling or disabling. Pass --yes only after the user agrees. If Converly has not seen the banner, asks again whether it is installed on this website. --banner-confirmed records that separate confirmation. Follow the returned setup instructions. Saved settings may not yet be live.",
   },
   "consent settings": {
     run: consent.settings,
-    usage: "converly consent settings <site_id> [--banner-missing hold|send] [--gpc-mode off|on|legacy] [--strict true|false]",
-    flags: ["banner-missing", "gpc-mode", "strict"],
+    usage: "converly consent settings <site_id> [--banner-missing hold|send] [--gpc-mode off|on]",
+    flags: ["banner-missing", "gpc-mode"],
     help: "Change only the supplied cookie consent settings. --banner-missing chooses whether to hold or send conversions when the banner is missing. --gpc-mode controls Global Privacy Control. Reads the current settings first and refuses the change if someone changes them before it is saved. Use consent enable or consent disable to change the integration.",
   },
   "consent disable": {
     run: consent.disable,
     usage: "converly consent disable <site_id> [--yes]",
     flags: [],
-    help: "Disable the cookie consent integration. Asks for confirmation unless --yes is given. Pass --yes only after the user agrees. Follow any returned instructions for removing extra banner setup. Global Privacy Control stays as set.",
+    help: "Disable the cookie consent integration. Asks for confirmation unless --yes is given. Ask the user and get their yes before enabling or disabling. Pass --yes only after the user agrees. Follow any returned instructions for removing extra banner setup. Global Privacy Control stays as set.",
   },
   "events list": {
     run: events.list,
@@ -372,7 +372,7 @@ export const COMMANDS = {
     run: events.get,
     usage: "converly events get <event_id>",
     flags: [],
-    help: "One conversion with each destination's result, consent note, consent details and field states. No consent is not a failure and needs no repair. Read the consent note as written and check each destination separately for real delivery failures.",
+    help: "One conversion with each destination's result, consent note, consent details and field states. No consent is not a failure and needs no repair. Read the consent note as written and check each destination separately for real delivery failures. The choice lives on the Consent tab in the website’s settings.",
   },
   "docs search": {
     run: help.search,

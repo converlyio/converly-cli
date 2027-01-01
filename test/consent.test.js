@@ -129,20 +129,59 @@ test("disable records confirmation and uses the read revision", async (t) => {
   assert.deepEqual(seen[1].body, { confirmed_with_user: true });
 });
 
-test("settings sends only supplied fields and preserves false and revision zero", async (t) => {
-  const seen = mockApi(t, { ...current, consent_settings: { rev: 0 } });
-  await consent.settings(context({ strict: "false" }));
+test("settings sends only supplied fields and preserves revision zero", async (t) => {
+  const seen = mockApi(t, { ...current, consent_settings: { ...current.consent_settings, rev: 0, gpc_mode: "legacy" } });
+  const result = await runMain(t, ["consent", "settings", "site_test", "--banner-missing", "hold"]);
+  assert.equal(result.code, 0, result.stderr);
   assert.equal(seen[1].method, "PUT");
   assert.equal(seen[1].path, seen[0].path);
   assert.equal(seen[1].headers["If-Match"], '"0"');
-  assert.deepEqual(seen[1].body, { strict: false });
-  await consent.settings(context({ strict: "true", "banner-missing": "send", "gpc-mode": "legacy" }));
-  assert.deepEqual(seen[3].body, { banner_missing: "send", gpc_mode: "legacy", strict: true });
+  assert.deepEqual(seen[1].body, { banner_missing: "hold" });
+  for (const mode of ["off", "on"]) {
+    const result = await runMain(t, ["consent", "settings", "site_test", "--banner-missing", "send", "--gpc-mode", mode]);
+    assert.equal(result.code, 0, result.stderr);
+    assert.deepEqual(seen.at(-1).body, { banner_missing: "send", gpc_mode: mode });
+  }
+});
+
+test("settings never copies strict into a request even if passed directly to the handler", async (t) => {
+  const seen = mockApi(t);
+  for (const strict of ["true", "false", true, false]) {
+    await consent.settings(context({ strict, "gpc-mode": "on" }));
+    assert.deepEqual(seen.at(-1).body, { gpc_mode: "on" });
+  }
+});
+
+test("CLI refuses strict and legacy before sending any requests", async (t) => {
+  const seen = mockApi(t);
+  for (const flags of [["--strict", "true"], ["--strict", "false"], ["--strict=true"], ["--strict=false"]]) {
+    const result = await runMain(t, ["consent", "settings", "site_test", "--gpc-mode", "on", ...flags]);
+    assert.equal(result.code, 1);
+    assert.equal(JSON.parse(result.stderr).error.code, "unknown_flag");
+  }
+  for (const flags of [["--gpc-mode", "legacy"], ["--gpc-mode=legacy"]]) {
+    const result = await runMain(t, ["consent", "settings", "site_test", "--banner-missing", "hold", ...flags]);
+    assert.equal(result.code, 1);
+    assert.equal(JSON.parse(result.stderr).error.message, "--gpc-mode must be off or on.");
+  }
+  assert.equal(seen.length, 0);
+});
+
+test("consent help offers only supported settings and requires the user's yes", async (t) => {
+  const settings = await runMain(t, ["help", "consent", "settings"]);
+  assert.match(settings.stdout, /\[--gpc-mode off\|on\]/);
+  assert.doesNotMatch(settings.stdout, /strict|legacy/);
+  for (const operation of ["enable", "disable"]) {
+    const result = await runMain(t, ["help", "consent", operation]);
+    assert.match(result.stdout, /Ask the user and get their yes before enabling or disabling\./);
+  }
+  const event = await runMain(t, ["help", "events", "get"]);
+  assert.match(event.stdout, /The choice lives on the Consent tab in the website’s settings\./);
 });
 
 test("invalid settings fail before any request", async (t) => {
   const seen = mockApi(t);
-  for (const flags of [{}, { strict: "flase" }, { strict: "0" }, { "gpc-mode": "yes" }, { "banner-missing": "allow" }]) {
+  for (const flags of [{}, { strict: "true" }, { strict: "false" }, { "gpc-mode": "legacy" }, { "gpc-mode": "yes" }, { "banner-missing": "allow" }]) {
     await assert.rejects(consent.settings(context(flags)));
   }
   assert.equal(seen.length, 0);
@@ -171,7 +210,7 @@ test("missing or unsafe site IDs and missing integration send no requests", asyn
   const seen = mockApi(t);
   for (const operation of ["get", "enable", "settings", "disable"]) {
     for (const args of [[], ["../sites/other"], ["%2e%2e"]]) {
-      await assert.rejects(consent[operation]({ ...context({ integration: "cookieyes", yes: true, strict: "true" }), args }));
+      await assert.rejects(consent[operation]({ ...context({ integration: "cookieyes", yes: true, "gpc-mode": "on" }), args }));
     }
   }
   await assert.rejects(consent.enable(context({ yes: true })));
@@ -188,7 +227,7 @@ for (const revision of [undefined, null, -1, 1.2, "7", Number.MAX_SAFE_INTEGER +
   test(`invalid read revision ${revision} prevents every consent write`, async (t) => {
     const seen = mockApi(t, { ...current, consent_settings: { rev: revision } });
     for (const operation of ["enable", "settings", "disable"]) {
-      await assert.rejects(consent[operation](context({ integration: "cookieyes", yes: true, strict: "false" })), /No change was sent/);
+      await assert.rejects(consent[operation](context({ integration: "cookieyes", yes: true, "gpc-mode": "off" })), /No change was sent/);
     }
     assert.ok(seen.every((r) => r.method === "GET"));
   });
@@ -216,7 +255,7 @@ for (const failure of ["transport", "server", "invalid-json"]) {
       if (failure === "invalid-json") return new Response("not-json");
       return new Response(JSON.stringify({ error: { message: "Test server unavailable." } }), { status: 502 });
     });
-    for (const argv of [["enable", "--integration", "cookieyes", "--yes"], ["disable", "--yes"], ["settings", "--strict", "false"]]) {
+    for (const argv of [["enable", "--integration", "cookieyes", "--yes"], ["disable", "--yes"], ["settings", "--gpc-mode", "off"]]) {
       const [operation, ...flags] = argv;
       const result = await runMain(t, ["consent", operation, "site_test", ...flags]);
       const error = JSON.parse(result.stderr).error;

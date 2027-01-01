@@ -69,12 +69,12 @@ A No consent conversion proves the script and flow work, but not delivery to an 
 ```bash
 converly consent get site_XXX
 converly consent enable site_XXX --integration <banner_id>
-converly consent settings site_XXX --banner-missing hold --gpc-mode on --strict false
+converly consent settings site_XXX --banner-missing hold --gpc-mode on
 converly consent disable site_XXX
 converly events list --status no_consent
 ```
 
-Use a banner ID returned by `consent get`. Enable and disable ask for confirmation. For agents and scripts, `--yes` records the user's agreement. A banner Converly has not seen needs a separate confirmation, or `--banner-confirmed`. Follow the returned setup instructions and check whether the saved settings are live.
+Use a banner ID returned by `consent get`. Enable and disable ask for confirmation. Ask the user and get their yes before enabling or disabling. Pass `--yes` only after the user agrees. A banner Converly has not seen needs a separate confirmation, or `--banner-confirmed`. Follow the returned setup instructions and check whether the saved settings are live.
 
 ## Help and support
 
