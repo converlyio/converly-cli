@@ -306,6 +306,67 @@ test("events get text shows each destination and its reason", () => {
   assert.match(out, /Reason code: reddit_unknown/);
 });
 
+test("events get text shows a tick for browser-only Plausible that fired", () => {
+  for (const fire_mode of ["client", "none"]) {
+    for (const [status, server_status] of [["completed", "not_attempted"], ["no_consent", "skipped_no_consent"]]) {
+      const out = formatResult(
+        "events get",
+        { id: "evt_1", status, actions: [{ integration_id: "plausible-analytics", fire_mode, server_status, client_status: "fired" }] },
+        { mode: "text", origin: PROD_ORIGIN, stream: pipe }
+      );
+      assert.equal(out.trim().split("\n").at(-1), "✓ Plausible Analytics: fired");
+    }
+  }
+});
+
+test("events get text shows browser-only consent skips", () => {
+  for (const fire_mode of ["client", "none"]) {
+    const out = formatResult(
+      "events get",
+      { id: "evt_1", actions: [{ integration_id: "plausible-analytics", fire_mode, server_status: "not_attempted", client_status: "skipped_no_consent" }] },
+      { mode: "text", origin: PROD_ORIGIN, stream: pipe }
+    );
+    assert.equal(out.trim().split("\n").at(-1), "• Plausible Analytics: skipped no consent");
+  }
+});
+
+test("events get text falls back when browser-only results are missing", () => {
+  for (const fire_mode of ["client", "none"]) {
+    for (const client_status of [undefined, null]) {
+      for (const server_status of ["failed", undefined, null]) {
+        const out = formatResult(
+          "events get",
+          { id: "evt_1", actions: [{ integration_id: "plausible-analytics", fire_mode, server_status, client_status }] },
+          { mode: "text", origin: PROD_ORIGIN, stream: pipe }
+        );
+        assert.equal(out.trim().split("\n").at(-1), server_status === "failed"
+          ? "✗ Plausible Analytics: failed"
+          : "• Plausible Analytics: unknown");
+      }
+    }
+  }
+});
+
+test("events get text keeps server results first for server, both and missing fire modes", () => {
+  for (const fire_mode of ["server", "both", undefined]) {
+    for (const [server_status, expected] of [
+      ["success", "✓ Meta: success"],
+      ["sent", "✓ Meta: sent"],
+      ["failed", "✗ Meta: failed"],
+      ["not_attempted", "• Meta: not attempted"],
+      ["skipped_no_consent", "• Meta: skipped no consent"],
+      [undefined, "✓ Meta: fired"],
+    ]) {
+      const out = formatResult(
+        "events get",
+        { id: "evt_1", actions: [{ integration_id: "meta", fire_mode, server_status, client_status: "fired" }] },
+        { mode: "text", origin: PROD_ORIGIN, stream: pipe }
+      );
+      assert.equal(out.trim().split("\n").at(-1), expected);
+    }
+  }
+});
+
 test("cliSpeak turns API field names into the command's own flags", () => {
   assert.equal(
     cliSpeak("site_id is required on multi-site accounts", { commandFlags: ["site"] }),

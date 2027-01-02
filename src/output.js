@@ -130,6 +130,7 @@ const DESTINATION_NAMES = {
   "tiktok-ads": "TikTok",
   "chatgpt-ads": "ChatGPT Ads",
   "microsoft-ads": "Microsoft Ads",
+  "plausible-analytics": "Plausible Analytics",
 };
 
 export function destinationName(slug) {
@@ -397,8 +398,10 @@ function renderEvent(result, { color }) {
   if (actions.length > 0) lines.push("");
   for (const a of actions) {
     if (!a || typeof a !== "object") continue;
-    const status = a.server_status ?? a.client_status ?? "unknown";
-    const ok = status === "success" || status === "sent";
+    const status = a.fire_mode === "client" || a.fire_mode === "none"
+      ? a.client_status ?? a.server_status ?? "unknown"
+      : a.server_status ?? a.client_status ?? "unknown";
+    const ok = status === "success" || status === "sent" || status === "fired";
     const failed = status === "failed";
     const mark = ok ? green("✓", color) : failed ? red("✗", color) : yellow("•", color);
     lines.push(`${mark} ${destinationName(a.integration_id)}: ${String(status).replace(/_/g, " ")}`);
